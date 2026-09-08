@@ -1,0 +1,14 @@
+# SolidWorks files (large binary — available on request)
+*.SLDPRT
+*.SLDASM
+*.SLDDRW
+
+# Large files
+*.zip
+*.rar
+*.7z
+
+# OS files
+._*
+.DS_Store
+Thumbs.db
