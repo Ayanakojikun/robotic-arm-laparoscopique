@@ -54,6 +54,66 @@ Raspberry Pi 4  →  Arduino Uno  →  PCA9685 (I2C)  →  Servomoteurs
 
 ---
 
+## Structure du dépôt
+
+```
+raspberry_pi/
+  main.py              programme principal : manette -> filtrage -> liaison série
+  controller_logic.py  logique pure (zone morte, butées, protocole), testée
+  config.py            port série, zone morte, vitesses, butées, mapping manette
+  joystick_test.py     affiche les axes et boutons pour régler config.py
+  requirements.txt     pygame, pyserial
+arduino/lapcamholder/
+  lapcamholder.ino     firmware : PCA9685 (servos) + ULN2003 (pas à pas)
+tests/
+  test_controller_logic.py
+```
+
+## Installation et utilisation
+
+**Arduino Uno** : installer la bibliothèque *Adafruit PWM Servo Driver Library* depuis le gestionnaire de bibliothèques, puis téléverser `arduino/lapcamholder/lapcamholder.ino`.
+
+**Raspberry Pi** (manette PS4/PS5 en USB ou Bluetooth) :
+
+```bash
+pip install -r raspberry_pi/requirements.txt
+python3 -m raspberry_pi.joystick_test     # repérer les numéros d'axes et de boutons
+python3 -m raspberry_pi.main              # pilotage du bras
+python3 -m raspberry_pi.main --dry-run    # sans Arduino : affiche les trames envoyées
+```
+
+| Commande manette | Action |
+|---|---|
+| Joysticks | Épaule, coude, poignet (2 axes) |
+| R1 / L1 | Insertion / retrait de l'endoscope |
+| Triangle | Retour à la position de référence |
+| Rond | Arrêt |
+| Options | Quitter |
+
+## Protocole série (Raspberry Pi → Arduino, 115 200 bauds)
+
+| Trame | Effet |
+|---|---|
+| `J,<canal>,<angle>` | Angle en degrés d'un servomoteur (canal PCA9685) |
+| `S,<pas>` | Pas relatifs du moteur d'insertion (+ insérer, − retirer) |
+| `H` | Retour à la position de référence |
+| `X` | Arrêt |
+
+Les butées logicielles sont appliquées deux fois : sur le Raspberry Pi et dans le firmware, pour qu'une trame erronée ne puisse pas forcer une articulation.
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest -q tests
+```
+
+Les tests couvrent la zone morte, les butées, la vitesse maximale et le format des trames. Ils tournent automatiquement sur GitHub Actions à chaque push.
+
+> **Note.** Le code de ce dépôt a été réécrit à partir de la conception documentée dans le rapport PFA. Les angles de référence, les butées et la correspondance des boutons sont des valeurs par défaut à ajuster sur le prototype (`config.py` et le firmware).
+
+---
+
 ## Validation
 
 - Tous les actionneurs testés unitairement — fonctionnels
@@ -78,7 +138,7 @@ Raspberry Pi 4  →  Arduino Uno  →  PCA9685 (I2C)  →  Servomoteurs
 
 ## Limites et perspectives
 
-- **Limites** : absence de cinématique coordonnée, absence de butées logicielles de sécurité, absence de mesures quantitatives de précision
+- **Limites** : absence de cinématique coordonnée, absence de mesures quantitatives de précision (des butées logicielles ont été ajoutées dans cette version du code)
 - **Perspectives** : capteurs de courant pour sécurité, conception démontable/stérilisable, commande visuelle d'exploration, certification CE/FDA
 
 ---
